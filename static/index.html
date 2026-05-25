@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Agent API Playground</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -44,11 +46,12 @@
       display: flex;
       flex: 1;
       overflow: hidden;
+      position: relative;
     }
 
     /* ── Sidebar ── */
     .sidebar {
-      width: 250px;
+      width: var(--sidebar-width, 250px);
       background: #111;
       border-right: 1px solid #222;
       padding: 16px;
@@ -57,6 +60,25 @@
       gap: 18px;
       overflow-y: auto;
       flex-shrink: 0;
+      min-width: 180px;
+      max-width: 50vw;
+      position: relative;
+    }
+
+    .resize-handle {
+      position: absolute;
+      right: -2px;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      cursor: col-resize;
+      background: transparent;
+      transition: background 0.15s;
+      z-index: 100;
+    }
+
+    .resize-handle:hover {
+      background: #4f46e5;
     }
 
     .sidebar-section h2 {
@@ -215,17 +237,74 @@
     .bubble strong { color: #fff; }
     .bubble em { color: #aaa; }
 
-    /* thinking */
-    .thinking-bubble {
-      background: #161616;
-      border: 1px solid #222;
+    .bubble h1, .bubble h2, .bubble h3, .bubble h4 {
+      color: #fff;
+      margin: 14px 0 6px;
+      line-height: 1.3;
+    }
+    .bubble h1 { font-size: 1.25em; }
+    .bubble h2 { font-size: 1.1em; }
+    .bubble h3 { font-size: 1em; }
+
+    .bubble ul, .bubble ol {
+      padding-left: 20px;
+      margin: 8px 0;
+    }
+    .bubble li { margin: 3px 0; }
+
+    .bubble a {
+      color: #818cf8;
+      text-decoration: underline;
+    }
+    .bubble a:hover { color: #a5b4fc; }
+
+    .bubble blockquote {
+      border-left: 3px solid #3a3a5c;
+      margin: 8px 0;
+      padding: 4px 12px;
+      color: #888;
+      font-style: italic;
+    }
+
+    .bubble table {
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 13px;
+      width: 100%;
+    }
+    .bubble th, .bubble td {
+      border: 1px solid #2a2a2a;
+      padding: 6px 10px;
+      text-align: left;
+    }
+    .bubble th { background: #1e1e1e; color: #ddd; }
+
+    .bubble hr {
+      border: none;
+      border-top: 1px solid #2a2a2a;
+      margin: 12px 0;
+    }
+
+    .bubble p { margin: 6px 0; }
+
+    /* ── Live streaming bubble ── */
+    .live-bubble {
+      background: #1a1a1a;
+      border: 1px solid #252525;
       border-radius: 14px;
       border-bottom-left-radius: 4px;
       padding: 12px 16px;
       display: flex;
+      flex-direction: column;
+      gap: 0;
+      min-width: 200px;
+    }
+
+    .live-status {
+      display: flex;
       align-items: center;
-      gap: 10px;
-      color: #444;
+      gap: 8px;
+      color: #555;
       font-size: 13px;
     }
 
@@ -233,7 +312,7 @@
       display: inline-block;
       width: 5px; height: 5px;
       border-radius: 50%;
-      background: #444;
+      background: #555;
       animation: blink 1.2s infinite;
     }
 
@@ -244,6 +323,39 @@
       0%, 80%, 100% { opacity: 0.3; transform: scale(1); }
       40% { opacity: 1; transform: scale(1.3); }
     }
+
+    .live-log {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid #1e1e1e;
+    }
+
+    .log-row {
+      display: grid;
+      grid-template-columns: 16px auto 1fr;
+      gap: 5px;
+      align-items: baseline;
+      font-size: 12px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      line-height: 1.6;
+    }
+
+    .log-icon { color: #4f46e5; text-align: center; }
+    .log-icon.ok { color: #4ade80; }
+    .log-icon.err { color: #f87171; }
+
+    .log-name { color: #818cf8; white-space: nowrap; }
+    .log-detail {
+      color: #444;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .log-detail.result-ok { color: #3d6b3d; }
+    .log-detail.result-err { color: #7f2020; }
 
     /* ── Input area ── */
     .input-area {
@@ -307,7 +419,8 @@
 </header>
 
 <div class="container">
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
+    <div class="resize-handle" id="resizeHandle"></div>
 
     <div class="sidebar-section">
       <h2>Tools</h2>
@@ -372,6 +485,45 @@
   let isLoading = false;
   let lastOutputText = null;
 
+  // Sidebar resize
+  const resizeHandle = document.getElementById('resizeHandle');
+  const sidebar = document.getElementById('sidebar');
+  let isResizing = false;
+
+  function loadSidebarWidth() {
+    const saved = localStorage.getItem('sidebarWidth');
+    if (saved) {
+      sidebar.style.setProperty('--sidebar-width', saved);
+    }
+  }
+
+  function saveSidebarWidth() {
+    const width = getComputedStyle(sidebar).width;
+    localStorage.setItem('sidebarWidth', width);
+  }
+
+  resizeHandle.addEventListener('mousedown', (e) => {
+    isResizing = true;
+    document.body.style.cursor = 'col-resize';
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!isResizing) return;
+    const newWidth = Math.max(180, Math.min(e.clientX, window.innerWidth / 2));
+    sidebar.style.setProperty('--sidebar-width', newWidth + 'px');
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (isResizing) {
+      isResizing = false;
+      document.body.style.cursor = 'default';
+      saveSidebarWidth();
+    }
+  });
+
+  loadSidebarWidth();
+
   function getTools() {
     const checked = [...document.querySelectorAll('#toolsGroup input:checked')];
     // If all 3 are checked, don't restrict (let API use defaults)
@@ -428,18 +580,48 @@
     return wrap;
   }
 
-  function showThinking() {
+  const TOOL_ICONS = {
+    execute_code: '⚙', google_search: '⌕', fetch_url: '↗',
+    read_file: '▤', write_file: '▦', list_files: '▤', edit_file: '▦', search_files: '⌕',
+  };
+
+  function createLiveBubble() {
     clearEmpty();
     const wrap = document.createElement('div');
     wrap.id = 'thinking';
     wrap.className = 'message agent';
-    wrap.innerHTML = `
-      <div class="msg-label">Agent</div>
-      <div class="thinking-bubble">
-        <div class="dots"><span></span><span></span><span></span></div>
-        Thinking…
-      </div>`;
+
+    const label = document.createElement('div');
+    label.className = 'msg-label';
+    label.textContent = 'Agent';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'live-bubble';
+
+    const status = document.createElement('div');
+    status.className = 'live-status';
+    status.innerHTML = '<div class="dots"><span></span><span></span><span></span></div><span id="liveStatusText">Starting…</span>';
+
+    const log = document.createElement('div');
+    log.className = 'live-log';
+    log.style.display = 'none';
+    log.id = 'liveLog';
+
+    bubble.appendChild(status);
+    bubble.appendChild(log);
+    wrap.appendChild(label);
+    wrap.appendChild(bubble);
     document.getElementById('messages').appendChild(wrap);
+    scrollToBottom();
+    return { wrap, bubble, status, log };
+  }
+
+  function addLogRow(log, icon, iconClass, name, detail, detailClass) {
+    const row = document.createElement('div');
+    row.className = 'log-row';
+    row.innerHTML = `<span class="log-icon ${iconClass}">${icon}</span><span class="log-name">${name}</span><span class="log-detail ${detailClass}" title="${detail}">${detail}</span>`;
+    log.appendChild(row);
+    log.style.display = 'flex';
     scrollToBottom();
   }
 
@@ -453,16 +635,25 @@
     m.scrollTop = m.scrollHeight;
   }
 
+  // Configure marked
+  marked.setOptions({ breaks: true, gfm: true });
+
   function md(text) {
-    const esc = text
-      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    return esc
-      .replace(/```(\w*)\n([\s\S]*?)```/g, (_, lang, code) =>
-        `<pre><code>${code.trim()}</code></pre>`)
-      .replace(/`([^`\n]+)`/g, '<code>$1</code>')
-      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-      .replace(/\*(.+?)\*/g, '<em>$1</em>')
-      .replace(/\n/g, '<br>');
+    return DOMPurify.sanitize(marked.parse(text));
+  }
+
+  function parseSSEChunk(chunk, buf) {
+    buf += chunk;
+    const events = [];
+    const blocks = buf.split('\n\n');
+    buf = blocks.pop();
+    for (const block of blocks) {
+      const line = block.split('\n').find(l => l.startsWith('data: '));
+      if (line) {
+        try { events.push(JSON.parse(line.slice(6))); } catch {}
+      }
+    }
+    return { events, buf };
   }
 
   async function sendMessage() {
@@ -477,49 +668,105 @@
     document.getElementById('sendBtn').disabled = true;
 
     appendMessage('user', text);
-    showThinking();
+    const { wrap: liveWrap, bubble: liveBubble, log: liveLog } = createLiveBubble();
 
     const body = { agent: 'agent', input: text };
-
     const tools = getTools();
     if (tools !== null) body.tools = tools;
-
     const env = getEnvironment();
     if (env) body.environment = env;
 
+    let rawEvents = [];
+
     try {
-      const res = await fetch('/v1beta/interactions', {
+      const res = await fetch('/v1beta/interactions/stream', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
 
-      const data = await res.json();
-      removeThinking();
-
       if (!res.ok) {
-        appendMessage('agent', '⚠️ Error: ' + (data.detail || JSON.stringify(data)));
-      } else {
-        lastOutputText = data.output_text || '';
-        appendMessage('agent', md(lastOutputText), true);
+        const err = await res.json().catch(() => ({}));
+        removeThinking();
+        appendMessage('agent', '⚠️ Error: ' + (err.detail || res.statusText));
+        return;
+      }
 
-        if (data.environment_id) {
-          environmentId = data.environment_id;
-          const badge = document.getElementById('envBadge');
-          badge.textContent = data.environment_id;
-          badge.style.display = 'inline';
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const parsed = parseSSEChunk(decoder.decode(value, { stream: true }), buf);
+        buf = parsed.buf;
+
+        for (const event of parsed.events) {
+          rawEvents.push(event);
+          handleStreamEvent(event, liveWrap, liveBubble, liveLog);
         }
-
-        document.getElementById('rawSection').style.display = 'block';
-        document.getElementById('rawJson').textContent = JSON.stringify(data, null, 2);
       }
     } catch (err) {
       removeThinking();
-      appendMessage('agent', '⚠️ Request failed: ' + err.message);
+      appendMessage('agent', '⚠️ Stream failed: ' + err.message);
     } finally {
       isLoading = false;
       document.getElementById('sendBtn').disabled = false;
       input.focus();
+
+      if (rawEvents.length) {
+        document.getElementById('rawSection').style.display = 'block';
+        document.getElementById('rawJson').textContent = JSON.stringify(rawEvents, null, 2);
+      }
+    }
+  }
+
+  function handleStreamEvent(event, liveWrap, liveBubble, liveLog) {
+    if (event.type === 'status') {
+      const t = document.getElementById('liveStatusText');
+      if (t) t.textContent = event.text;
+      return;
+    }
+
+    if (event.type === 'tool_call') {
+      const icon = TOOL_ICONS[event.name] || '◆';
+      addLogRow(liveLog, icon, '', event.name, event.preview || '', '');
+      return;
+    }
+
+    if (event.type === 'tool_result') {
+      const isErr = (event.preview || '').startsWith('error');
+      addLogRow(liveLog, isErr ? '✗' : '✓', isErr ? 'err' : 'ok', '', event.preview || '', isErr ? 'result-err' : 'result-ok');
+      return;
+    }
+
+    if (event.type === 'done') {
+      lastOutputText = event.output_text || '';
+      // Replace live bubble with final formatted output
+      liveWrap.querySelector('.msg-label').textContent = 'Agent';
+      const finalBubble = document.createElement('div');
+      finalBubble.className = 'bubble';
+      finalBubble.innerHTML = md(lastOutputText);
+      liveBubble.replaceWith(finalBubble);
+
+      if (event.environment_id) {
+        environmentId = event.environment_id;
+        const badge = document.getElementById('envBadge');
+        badge.textContent = event.environment_id;
+        badge.style.display = 'inline';
+      }
+      scrollToBottom();
+      return;
+    }
+
+    if (event.type === 'error') {
+      const finalBubble = document.createElement('div');
+      finalBubble.className = 'bubble';
+      finalBubble.textContent = '⚠️ ' + event.text;
+      liveBubble.replaceWith(finalBubble);
+      scrollToBottom();
     }
   }
 
