@@ -29,6 +29,7 @@ async def create_interaction(
             tools_requested=request.tools,
             sandbox=sandbox,
             has_environment=has_environment,
+            model=request.model,
         )
         return InteractionResponse(
             id=f"interaction_{uuid.uuid4().hex[:12]}",
@@ -49,6 +50,7 @@ async def stream_interaction(request: InteractionRequest):
             tools_requested=request.tools,
             sandbox=sandbox,
             has_environment=has_environment,
+            model=request.model,
         ):
             yield f"data: {json.dumps(event)}\n\n"
 

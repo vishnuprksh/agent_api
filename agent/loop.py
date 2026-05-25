@@ -96,6 +96,7 @@ async def stream_agent_loop(
     sandbox: Sandbox,
     has_environment: bool,
     max_iterations: int = 20,
+    model: Optional[str] = None,
 ) -> AsyncGenerator[dict, None]:
     from agent.tools import get_tools_schema, execute_tool_call
 
@@ -177,9 +178,10 @@ async def run_agent_loop(
     sandbox: Sandbox,
     has_environment: bool,
     max_iterations: int = 20,
+    model: Optional[str] = None,
 ) -> str:
     output = ""
-    async for event in stream_agent_loop(user_input, tools_requested, sandbox, has_environment, max_iterations):
+    async for event in stream_agent_loop(user_input, tools_requested, sandbox, has_environment, max_iterations, model):
         if event["type"] in ("done", "error"):
             output = event.get("output_text") or event.get("text", "")
     return output
@@ -203,11 +205,12 @@ async def run_agent_loop(
     sandbox: Sandbox,
     has_environment: bool,
     max_iterations: int = 20,
+    model: Optional[str] = None,
 ) -> str:
     from agent.tools import get_tools_schema, execute_tool_call
 
     api_key = os.getenv("OPENROUTER_API_KEY")
-    model = os.getenv("OPENROUTER_MODEL", "openai/gpt-oss-120b:free")
+    model = model or os.getenv("OPENROUTER_MODEL", "openai/gpt-oss-120b:free")
 
     if not api_key:
         raise ValueError("OPENROUTER_API_KEY environment variable not set")

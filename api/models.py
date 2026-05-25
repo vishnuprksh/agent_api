@@ -22,6 +22,7 @@ class InteractionRequest(BaseModel):
     input: Union[str, List[Union[TextPart, ImagePart]]]
     environment: Optional[Union[str, Dict[str, Any]]] = None
     tools: Optional[List[Tool]] = None
+    model: Optional[str] = None
 
 
 class InteractionResponse(BaseModel):
