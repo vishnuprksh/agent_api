@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from api.routes import router
+from api.portfolio import router as portfolio_router, init_db
 
 app = FastAPI(
     title="Agent API",
@@ -23,6 +24,12 @@ app.add_middleware(
 )
 
 app.include_router(router, prefix="/v1beta")
+app.include_router(portfolio_router, prefix="/v1beta")
+
+
+@app.on_event("startup")
+async def startup():
+    await init_db()
 
 
 @app.get("/health")
@@ -33,4 +40,10 @@ async def health():
 @app.get("/", response_class=HTMLResponse)
 async def ui():
     html = (Path(__file__).parent / "static" / "index.html").read_text()
+    return HTMLResponse(content=html)
+
+
+@app.get("/portfolio", response_class=HTMLResponse)
+async def portfolio_ui():
+    html = (Path(__file__).parent / "static" / "portfolio.html").read_text()
     return HTMLResponse(content=html)

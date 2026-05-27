@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI NSE Portfolio — Agent API</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #080c10;
+      --surface:   #0d1117;
+      --surface2:  #161b22;
+      --border:    #21262d;
+      --text:      #c9d1d9;
+      --muted:     #8b949e;
+      --accent:    #238636;
+      --accent-h:  #2ea043;
+      --red:       #da3633;
+      --green:     #3fb950;
+      --yellow:    #d29922;
+      --blue:      #388bfd;
+      --purple:    #bc8cff;
+      --gold:      #e3b341;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ───────────────────────────────────────────────────────── */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, #238636, #388bfd);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 700; color: #fff;
+    }
+    .logo-text { font-size: 16px; font-weight: 600; }
+    .logo-text span { color: var(--green); }
+
+    .header-right { display: flex; align-items: center; gap: 16px; }
+    .user-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+    .nav-link {
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      transition: color .15s, background .15s;
+    }
+    .nav-link:hover { color: var(--text); background: var(--surface2); }
+
+    /* ── Layout ───────────────────────────────────────────────────────── */
+    .main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      grid-template-rows: auto 1fr;
+      gap: 0;
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+      padding: 24px 20px;
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .main { grid-template-columns: 1fr; }
+    }
+
+    /* ── Panel ────────────────────────────────────────────────────────── */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .panel-title {
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-body { padding: 20px; }
+
+    /* ── Buttons ──────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all .15s;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-h); }
+    .btn-blue {
+      background: #1f6feb;
+      color: #fff;
+    }
+    .btn-blue:hover:not(:disabled) { background: #388bfd; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover:not(:disabled) { border-color: var(--muted); background: var(--surface2); }
+    .btn-danger {
+      background: transparent;
+      border: 1px solid #da3633;
+      color: #da3633;
+      font-size: 11px;
+      padding: 4px 10px;
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(218,54,51,.1); }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+    /* ── AI Section ───────────────────────────────────────────────────── */
+    .ai-section { grid-column: 1; grid-row: 1 / 3; }
+
+    .suggest-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .capital-input {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 12px;
+      height: 36px;
+    }
+    .capital-input span { font-size: 13px; color: var(--muted); }
+    .capital-input input {
+      background: none;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      width: 90px;
+    }
+
+    /* ── Streaming log ────────────────────────────────────────────────── */
+    #stream-log {
+      margin: 16px 0 0;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      min-height: 48px;
+      max-height: 140px;
+      overflow-y: auto;
+      display: none;
+    }
+    #stream-log .log-line { margin-bottom: 4px; }
+    #stream-log .log-tool { color: var(--blue); }
+    #stream-log .log-status { color: var(--yellow); }
+    #stream-log .log-done { color: var(--green); }
+    #stream-log .log-error { color: var(--red); }
+
+    /* ── Stock cards ──────────────────────────────────────────────────── */
+    #picks-container {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .stock-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      position: relative;
+      transition: border-color .2s;
+    }
+    .stock-card:hover { border-color: var(--blue); }
+    .stock-card.rank-1 { border-top: 3px solid var(--gold); }
+    .stock-card.rank-2 { border-top: 3px solid #8b949e; }
+    .stock-card.rank-3 { border-top: 3px solid #cd7f32; }
+
+    .card-rank {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    .card-symbol {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .card-name {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-sector {
+      display: inline-block;
+      background: rgba(56,139,253,.12);
+      color: var(--blue);
+      border: 1px solid rgba(56,139,253,.25);
+      font-size: 10px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 20px;
+      margin-top: 8px;
+    }
+
+    .price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin: 14px 0 6px;
+    }
+    .live-price {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 24px;
+      font-weight: 600;
+      color: #fff;
+    }
+    .price-change {
+      font-size: 12px;
+      font-weight: 500;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .price-change.up { color: var(--green); }
+    .price-change.down { color: var(--red); }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .metric { }
+    .metric-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-bottom: 2px;
+    }
+    .metric-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .metric-value.green { color: var(--green); }
+    .metric-value.gold { color: var(--gold); }
+
+    .allocation-bar {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 10px 0;
+      overflow: hidden;
+    }
+    .allocation-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--blue), var(--green));
+      border-radius: 2px;
+      transition: width .6s ease;
+    }
+
+    .rationale {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+      margin-top: 10px;
+    }
+    .catalyst {
+      font-size: 11px;
+      background: rgba(63,185,80,.08);
+      border: 1px solid rgba(63,185,80,.2);
+      color: var(--green);
+      border-radius: 6px;
+      padding: 6px 10px;
+      margin-top: 10px;
+    }
+    .catalyst-label {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      margin-bottom: 2px;
+      opacity: .8;
+    }
+
+    .risk-badge {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      padding: 2px 8px;
+      border-radius: 20px;
+      margin-top: 10px;
+    }
+    .risk-low    { background: rgba(63,185,80,.12);  color: var(--green);  border: 1px solid rgba(63,185,80,.3); }
+    .risk-medium { background: rgba(210,153,34,.12); color: var(--yellow); border: 1px solid rgba(210,153,34,.3); }
+    .risk-high   { background: rgba(218,54,51,.12);  color: var(--red);    border: 1px solid rgba(218,54,51,.3); }
+
+    /* ── Analysis block ───────────────────────────────────────────────── */
+    #analysis-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--blue);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text);
+      margin-bottom: 20px;
+      display: none;
+    }
+    #analysis-box .analysis-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .07em;
+      color: var(--blue);
+      margin-bottom: 6px;
+    }
+
+    /* ── Buy all bar ──────────────────────────────────────────────────── */
+    #buy-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-top: 20px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .buy-bar-info { font-size: 13px; color: var(--muted); }
+    .buy-bar-info strong { color: var(--text); }
+
+    /* ── Portfolio panel ──────────────────────────────────────────────── */
+    .portfolio-section { grid-column: 2; grid-row: 1 / 3; }
+
+    @media (max-width: 900px) {
+      .portfolio-section { grid-column: 1; }
+    }
+
+    #portfolio-empty {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    #portfolio-empty .empty-icon { font-size: 36px; margin-bottom: 12px; }
+
+    .holding-card {
+      border-bottom: 1px solid var(--border);
+      padding: 14px 0;
+    }
+    .holding-card:last-child { border-bottom: none; }
+
+    .holding-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .holding-sym {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .holding-name { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    .holding-pnl {
+      text-align: right;
+    }
+    .pnl-pct {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .pnl-pct.up { color: var(--green); }
+    .pnl-pct.down { color: var(--red); }
+    .pnl-abs {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .holding-detail-row {
+      display: flex;
+      gap: 16px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .holding-detail {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .holding-detail span {
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .holding-actions { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+
+    /* ── Summary strip ────────────────────────────────────────────────── */
+    #summary-strip {
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: none;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .summary-item { }
+    .summary-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .summary-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 16px;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    /* ── Toast ────────────────────────────────────────────────────────── */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 13px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.5);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all .3s ease;
+      z-index: 999;
+      max-width: 320px;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.success { border-color: var(--green); }
+    #toast.error   { border-color: var(--red); }
+
+    /* ── Spinner ──────────────────────────────────────────────────────── */
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,.2);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Misc ─────────────────────────────────────────────────────────── */
+    .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot.green { background: var(--green); }
+    .dot.yellow { background: var(--yellow); }
+    .pulse { animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .skeleton {
+      background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: 4px;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    .disclaimer {
+      font-size: 10px;
+      color: var(--muted);
+      opacity: .6;
+      line-height: 1.5;
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">★</div>
+    <div class="logo-text">AI <span>Portfolio</span> <span style="font-size:11px;color:var(--muted);font-weight:400;margin-left:2px;">NSE</span></div>
+  </div>
+  <div class="header-right">
+    <div class="user-badge" id="user-badge">Loading…</div>
+    <a href="/" class="nav-link">Agent Playground →</a>
+  </div>
+</header>
+
+<!-- ── Summary strip ───────────────────────────────────────────────────── -->
+<div id="summary-strip" style="display:flex;">
+  <div class="summary-item">
+    <div class="summary-label">Portfolio Value</div>
+    <div class="summary-value" id="sum-value">₹0.00</div>
+  </div>
+  <div class="summary-item">
+    <div class="summary-label">Total P&amp;L</div>
+    <div class="summary-value" id="sum-pnl">—</div>
+  </div>
+  <div class="summary-item">
+    <div class="summary-label">Cost Basis</div>
+    <div class="summary-value" id="sum-cost">₹0.00</div>
+  </div>
+  <div class="summary-item">
+    <div class="summary-label">Positions</div>
+    <div class="summary-value" id="sum-positions">0</div>
+  </div>
+  <div style="margin-left:auto; display:flex; align-items:center; gap:10px;">
+    <span class="dot green pulse"></span>
+    <span style="font-size:11px;color:var(--muted);" id="last-refresh">Prices refresh every 30s</span>
+    <button class="btn btn-outline btn-sm" onclick="refreshAllPrices()">↻ Refresh</button>
+  </div>
+</div>
+
+<!-- ── Main grid ───────────────────────────────────────────────────────── -->
+<div class="main">
+
+  <!-- Left: AI Picks ──────────────────────────────────────────────────── -->
+  <div class="panel ai-section">
+    <div class="panel-header">
+      <div class="panel-title">
+        🤖 AI Stock Picks — NSE
+        <span class="tag">₹1,00,000 Capital</span>
+      </div>
+      <div class="suggest-bar">
+        <div class="capital-input">
+          <span>₹</span>
+          <input type="number" id="capital-input" value="100000" min="10000" step="10000" />
+        </div>
+        <button class="btn btn-primary" id="btn-suggest" onclick="getAIPicks()">
+          ✦ Get AI Picks
+        </button>
+      </div>
+    </div>
+
+    <div class="panel-body">
+      <div id="stream-log"></div>
+      <div id="analysis-box">
+        <div class="analysis-label">📊 Market Analysis</div>
+        <div id="analysis-text"></div>
+      </div>
+      <div id="picks-container">
+        <div style="color:var(--muted); font-size:13px; padding: 20px 0;">
+          Click <strong style="color:var(--text)">Get AI Picks</strong> to let the agent research and suggest the best 3 NSE stocks likely to gain 10%+ in the next 30 days.
+        </div>
+      </div>
+      <div id="buy-bar">
+        <div class="buy-bar-info">
+          <strong>3 stocks selected</strong> · Total allocation: <strong id="buy-total">₹0</strong>
+          &nbsp;·&nbsp; <span id="buy-date">—</span>
+        </div>
+        <button class="btn btn-primary" id="btn-buy" onclick="buyAllStocks()">
+          ⬇ Buy All (Simulated)
+        </button>
+      </div>
+    </div>
+    <div class="disclaimer">
+      ⚠ Simulated NSE paper portfolio to test AI stock-picking. Not financial advice. All trades are virtual only.
+    </div>
+  </div>
+
+  <!-- Right: Portfolio ─────────────────────────────────────────────────── -->
+  <div class="panel portfolio-section">
+    <div class="panel-header">
+      <div class="panel-title">📈 My Holdings</div>
+      <button class="btn btn-outline btn-sm" onclick="loadPortfolio()">↻ Reload</button>
+    </div>
+    <div id="holdings-body" class="panel-body">
+      <div id="portfolio-empty">
+        <div class="empty-icon">📭</div>
+        No positions yet.<br>Get AI picks and buy to start tracking.
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Toast ────────────────────────────────────────────────────────────── -->
+<div id="toast"></div>
+
+<script>
+// ── State ────────────────────────────────────────────────────────────────────
+const API = '';           // same origin
+const CURRENCY = '₹';
+let USER_ID  = '';
+let sessionData = null;   // current AI suggestion session
+let holdings = [];        // loaded from DB
+let priceCache = {};      // symbol -> price data
+let refreshTimer = null;
+
+function fmtINR(val, dec=2) {
+  return '₹' + Number(val).toLocaleString('en-IN', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+
+// ── User ID ──────────────────────────────────────────────────────────────────
+function initUser() {
+  let uid = localStorage.getItem('portfolio_uid');
+  if (!uid) {
+    uid = 'user_' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('portfolio_uid', uid);
+  }
+  USER_ID = uid;
+  document.getElementById('user-badge').textContent = uid;
+}
+
+// ── Toast ────────────────────────────────────────────────────────────────────
+function toast(msg, type='success', dur=3000) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.className = ''; }, dur);
+}
+
+// ── Streaming log ────────────────────────────────────────────────────────────
+function logLine(text, cls='') {
+  const log = document.getElementById('stream-log');
+  log.style.display = 'block';
+  const div = document.createElement('div');
+  div.className = `log-line ${cls}`;
+  div.textContent = text;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+}
+function clearLog() {
+  const log = document.getElementById('stream-log');
+  log.innerHTML = '';
+  log.style.display = 'none';
+}
+
+// ── Parse agent JSON output ───────────────────────────────────────────────────
+function parseAgentJSON(text) {
+  // Try direct parse
+  try { return JSON.parse(text.trim()); } catch {}
+  // Strip markdown code fences
+  const fence = text.match(/```(?:json)?\s*([\s\S]+?)```/);
+  if (fence) { try { return JSON.parse(fence[1].trim()); } catch {} }
+  // Extract first {...} block
+  const obj = text.match(/\{[\s\S]+\}/);
+  if (obj) { try { return JSON.parse(obj[0]); } catch {} }
+  return null;
+}
+
+// ── Get AI Picks (streaming) ─────────────────────────────────────────────────
+async function getAIPicks() {
+  const btn = document.getElementById('btn-suggest');
+  const capital = parseInt(document.getElementById('capital-input').value) || 100000;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Researching…';
+  clearLog();
+  document.getElementById('analysis-box').style.display = 'none';
+  document.getElementById('picks-container').innerHTML = '';
+  document.getElementById('buy-bar').style.display = 'none';
+  sessionData = null;
+
+  const prompt = `You are an expert NSE stock analyst with deep knowledge of Indian equity markets. Identify exactly 3 NSE-listed stocks most likely to gain 10%+ in the next 30 days.
+
+Use your web search and URL fetch tools to:
+1. Fetch Screener.in momentum screens: https://www.screener.in/screens/348149/stocks-for-swinghigh-momentum/ and https://www.screener.in/screens/1570539/swing-trade-high-momentum/
+2. Search for "NSE momentum stocks breakout 2025 analyst upgrade" or "NSE top picks next month"
+3. Look for stocks with strong quarterly earnings (profit growth >20% YoY), high ROCE, near 52-week high
+4. Find upcoming catalysts: Q4 results, RBI policy, sector tailwinds, large order wins
+5. Get current NSE prices in INR — search "SYMBOL NSE current price" or fetch https://finance.yahoo.com/quote/SYMBOL.NS/
+
+Total capital: ₹${capital.toLocaleString('en-IN')}. Allocate across 3 stocks by conviction.
+
+Respond with ONLY raw JSON (no markdown, no code fences, no text outside JSON):
+{
+  "analysis": "2-3 sentence Indian market context and why these picks now",
+  "generated_at": "${new Date().toISOString()}",
+  "total_capital": ${capital},
+  "currency": "INR",
+  "exchange": "NSE",
+  "stocks": [
+    {
+      "symbol": "NSETICKER",
+      "name": "Full Company Name",
+      "sector": "Sector",
+      "current_price": 0.00,
+      "target_price": 0.00,
+      "expected_gain_percent": 0.0,
+      "allocation_percent": 40,
+      "allocation_amount": 40000.00,
+      "shares": 0,
+      "rationale": "Detailed reason citing technicals and fundamentals for 10%+ gain in 30 days",
+      "catalyst": "Specific catalyst with date if known (Q4 result, order win, RBI policy, etc.)",
+      "risk_level": "Medium"
+    },
+    { "symbol": "NSETICKER2", "name": "...", "sector": "...", "current_price": 0.00, "target_price": 0.00, "expected_gain_percent": 0.0, "allocation_percent": 35, "allocation_amount": 35000.00, "shares": 0, "rationale": "...", "catalyst": "...", "risk_level": "Medium" },
+    { "symbol": "NSETICKER3", "name": "...", "sector": "...", "current_price": 0.00, "target_price": 0.00, "expected_gain_percent": 0.0, "allocation_percent": 25, "allocation_amount": 25000.00, "shares": 0, "rationale": "...", "catalyst": "...", "risk_level": "High" }
+  ]
+}
+
+RULES:
+- Exactly 3 NSE stocks from different sectors (use NSE symbols e.g. RELIANCE, TCS, INFY, BAJFINANCE, HDFCBANK)
+- allocation_percent must sum to 100; allocation_amount must sum to ${capital}
+- shares = Math.floor(allocation_amount / current_price)
+- expected_gain_percent = ((target_price - current_price) / current_price * 100).toFixed(1)
+- All prices in INR`;
+
+  let fullOutput = '';
+
+  try {
+    const res = await fetch(`${API}/v1beta/interactions/stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ input: prompt }),
+    });
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        try {
+          const event = JSON.parse(line.slice(6));
+          if (event.type === 'status') {
+            logLine('⟳ ' + event.text, 'log-status');
+          } else if (event.type === 'tool_call') {
+            logLine(`→ [${event.name}] ${event.preview || ''}`, 'log-tool');
+          } else if (event.type === 'tool_result') {
+            logLine(`← [${event.name}] ${event.preview || ''}`, 'log-tool');
+          } else if (event.type === 'done') {
+            fullOutput = event.output_text || '';
+            logLine('✓ Done', 'log-done');
+          } else if (event.type === 'error') {
+            logLine('✗ ' + event.text, 'log-error');
+            toast('Agent error: ' + event.text, 'error', 5000);
+          }
+        } catch {}
+      }
+    }
+  } catch (err) {
+    logLine('✗ Network error: ' + err.message, 'log-error');
+    toast('Network error', 'error');
+    btn.disabled = false;
+    btn.innerHTML = '✦ Get AI Picks';
+    return;
+  }
+
+  // Parse JSON from agent output
+  const data = parseAgentJSON(fullOutput);
+  if (!data || !Array.isArray(data.stocks) || data.stocks.length === 0) {
+    logLine('✗ Could not parse stock suggestions from agent response.', 'log-error');
+    logLine('Raw output: ' + fullOutput.slice(0, 200), 'log-error');
+    toast('Failed to parse agent response. Try again.', 'error', 5000);
+    btn.disabled = false;
+    btn.innerHTML = '✦ Get AI Picks';
+    return;
+  }
+
+  sessionData = data;
+  renderPicks(data);
+  btn.disabled = false;
+  btn.innerHTML = '✦ Get AI Picks';
+}
+
+// ── Render AI Picks ──────────────────────────────────────────────────────────
+async function renderPicks(data) {
+  // Analysis box
+  if (data.analysis) {
+    document.getElementById('analysis-text').textContent = data.analysis;
+    document.getElementById('analysis-box').style.display = 'block';
+  }
+
+  const container = document.getElementById('picks-container');
+  container.innerHTML = '';
+  const rankLabels = ['#1 Top Pick', '#2 Strong', '#3 Probe'];
+
+  for (let i = 0; i < data.stocks.length; i++) {
+    const s = data.stocks[i];
+    const card = document.createElement('div');
+    card.className = `stock-card rank-${i+1}`;
+    card.id = `card-${s.symbol}`;
+
+    const riskCls = (s.risk_level || 'medium').toLowerCase() === 'low' ? 'risk-low'
+                  : (s.risk_level || 'medium').toLowerCase() === 'high' ? 'risk-high' : 'risk-medium';
+
+    card.innerHTML = `
+      <div class="card-rank">${rankLabels[i] || ''}</div>
+      <div class="card-symbol">${s.symbol}</div>
+      <div class="card-name">${s.name || ''}</div>
+      ${s.sector ? `<div class="card-sector">${s.sector}</div>` : ''}
+
+      <div class="price-row">
+        <div class="live-price" id="lp-${s.symbol}">₹${Number(s.current_price || 0).toLocaleString('en-IN', {minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+        <div class="price-change" id="lc-${s.symbol}">—</div>
+      </div>
+
+      <div class="allocation-bar">
+        <div class="allocation-fill" style="width:${s.allocation_percent || 0}%"></div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric">
+          <div class="metric-label">Allocation</div>
+          <div class="metric-value gold">${s.allocation_percent || 0}% · ₹${Number(s.allocation_amount || 0).toLocaleString('en-IN')}</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Shares</div>
+          <div class="metric-value">${s.shares || 0}</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Target Price</div>
+          <div class="metric-value green">₹${Number(s.target_price || 0).toLocaleString('en-IN', {minimumFractionDigits:2,maximumFractionDigits:2})}</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Expected Gain</div>
+          <div class="metric-value green">+${Number(s.expected_gain_percent || 0).toFixed(1)}%</div>
+        </div>
+      </div>
+
+      <div class="rationale">${s.rationale || ''}</div>
+      ${s.catalyst ? `
+      <div class="catalyst">
+        <div class="catalyst-label">⚡ Catalyst</div>
+        ${s.catalyst}
+      </div>` : ''}
+      <span class="risk-badge ${riskCls}">${s.risk_level || 'Medium'} Risk</span>
+    `;
+    container.appendChild(card);
+
+    // Fetch live price in background
+    fetchAndUpdatePrice(s.symbol);
+  }
+
+  // Show buy bar
+  const capital = data.total_capital || parseInt(document.getElementById('capital-input').value) || 10000;
+  document.getElementById('buy-total').textContent = '₹' + Number(capital).toLocaleString('en-IN');
+  document.getElementById('buy-date').textContent = new Date().toLocaleString();
+  document.getElementById('buy-bar').style.display = 'flex';
+}
+
+// ── Live Prices ───────────────────────────────────────────────────────────────
+async function fetchPrice(symbol) {
+  try {
+    const res = await fetch(`${API}/v1beta/portfolio/price/${symbol}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    priceCache[symbol] = data;
+    return data;
+  } catch { return null; }
+}
+
+function formatChange(data) {
+  if (!data) return { text: '—', cls: '' };
+  const sign = data.change >= 0 ? '+' : '';
+  return {
+    text: `${sign}₹${Math.abs(data.change).toFixed(2)} (${sign}${data.change_percent.toFixed(2)}%)`,
+    cls: data.change >= 0 ? 'up' : 'down',
+  };
+}
+
+async function fetchAndUpdatePrice(symbol) {
+  const data = await fetchPrice(symbol);
+  if (!data) return;
+  const priceEl = document.getElementById(`lp-${symbol}`);
+  const changeEl = document.getElementById(`lc-${symbol}`);
+  if (priceEl) priceEl.textContent = '₹' + Number(data.price).toLocaleString('en-IN', {minimumFractionDigits:2,maximumFractionDigits:2});
+  if (changeEl) {
+    const { text, cls } = formatChange(data);
+    changeEl.textContent = text;
+    changeEl.className = `price-change ${cls}`;
+  }
+}
+
+async function refreshAllPrices() {
+  document.getElementById('last-refresh').textContent = 'Refreshing…';
+  const symbols = [...new Set([
+    ...(sessionData?.stocks?.map(s => s.symbol) || []),
+    ...holdings.map(h => h.symbol),
+  ])];
+  await Promise.all(symbols.map(fetchAndUpdatePrice));
+  updateHoldingsUI();
+  updateSummary();
+  document.getElementById('last-refresh').textContent = 'Updated ' + new Date().toLocaleTimeString();
+}
+
+function startRefreshTimer() {
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = setInterval(refreshAllPrices, 30000);
+}
+
+// ── Buy All ───────────────────────────────────────────────────────────────────
+async function buyAllStocks() {
+  if (!sessionData?.stocks?.length) return;
+  const btn = document.getElementById('btn-buy');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Saving…';
+
+  // 1. Save session (best-effort — continue with local UUID if DB unavailable)
+  let sessionId = 'local_' + Date.now().toString(36);
+  try {
+    const res = await fetch(`${API}/v1beta/portfolio/session`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id: USER_ID, suggestions: sessionData }),
+    });
+    if (res.ok) {
+      const json = await res.json();
+      sessionId = json.session_id || sessionId;
+    }
+  } catch (_) { /* DB unavailable, proceed with local sessionId */ }
+
+  // 2. Record each trade using latest live prices
+  const localTrades = [];
+  const errors = [];
+  for (const s of sessionData.stocks) {
+    const priceData = await fetchPrice(s.symbol);
+    const buyPrice = priceData?.price || s.current_price || 0;
+    const shares = buyPrice > 0 ? Math.floor(s.allocation_amount / buyPrice) : s.shares || 0;
+    const tradeId = 'local_' + Math.random().toString(36).slice(2);
+
+    // Always save locally first
+    const localTrade = {
+      id: tradeId, user_id: USER_ID, session_id: sessionId,
+      symbol: s.symbol, name: s.name || s.symbol,
+      shares, buy_price: buyPrice,
+      allocation_amount: s.allocation_amount,
+      target_price: s.target_price || null,
+      bought_at: new Date().toISOString(),
+    };
+    localTrades.push(localTrade);
+
+    try {
+      const res = await fetch(`${API}/v1beta/portfolio/buy`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          user_id: USER_ID,
+          session_id: sessionId,
+          symbol: s.symbol,
+          name: s.name || s.symbol,
+          shares,
+          buy_price: buyPrice,
+          allocation_amount: s.allocation_amount,
+          target_price: s.target_price || null,
+        }),
+      });
+      if (!res.ok) errors.push(s.symbol);
+    } catch (e) {
+      errors.push(s.symbol);
+    }
+  }
+
+  // Merge local trades into localStorage (in case DB failed)
+  if (errors.length > 0) {
+    const existing = loadLocal();
+    saveLocal([...existing, ...localTrades.filter(t => errors.includes(t.symbol))]);
+  }
+
+  if (errors.length === 0) {
+    toast('✓ Portfolio bought! Tracking ' + sessionData.stocks.length + ' NSE stocks.', 'success');
+  } else {
+    toast(`Saved locally for ${errors.join(', ')} (DB unavailable)`, 'error', 4000);
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '✓ Bought';
+  await loadPortfolio();
+}
+
+// ── Local storage fallback for holdings ──────────────────────────────────────
+function localKey() { return `holdings_${USER_ID}`; }
+function saveLocal(h) { try { localStorage.setItem(localKey(), JSON.stringify(h)); } catch {} }
+function loadLocal() { try { return JSON.parse(localStorage.getItem(localKey()) || '[]'); } catch { return []; } }
+
+// ── Portfolio / Holdings ──────────────────────────────────────────────────────
+async function loadPortfolio() {
+  try {
+    const res = await fetch(`${API}/v1beta/portfolio/holdings/${USER_ID}`);
+    if (!res.ok) throw new Error('DB error');
+    holdings = await res.json();
+    saveLocal(holdings); // keep local copy in sync
+    saveLocal(holdings); // keep local copy in sync
+  } catch {
+    holdings = loadLocal(); // fall back to localStorage when DB unavailable
+  }
+
+  // Fetch prices for all holdings
+  const symbols = [...new Set(holdings.map(h => h.symbol))];
+  await Promise.all(symbols.map(fetchAndUpdatePrice));
+
+  updateHoldingsUI();
+  updateSummary();
+}
+
+function updateHoldingsUI() {
+  const body = document.getElementById('holdings-body');
+  const empty = document.getElementById('portfolio-empty');
+
+  if (holdings.length === 0) {
+    body.innerHTML = '';
+    body.appendChild(createEmptyEl());
+    return;
+  }
+
+  body.innerHTML = '';
+  for (const h of holdings) {
+    body.appendChild(createHoldingCard(h));
+  }
+}
+
+function createEmptyEl() {
+  const d = document.createElement('div');
+  d.id = 'portfolio-empty';
+  d.innerHTML = '<div class="empty-icon">📭</div>No positions yet.<br>Get AI picks and buy to start tracking.';
+  return d;
+}
+
+function createHoldingCard(h) {
+  const pdata = priceCache[h.symbol];
+  const currentPrice = pdata?.price || h.buy_price;
+  const costBasis = h.buy_price * h.shares;
+  const mktValue  = currentPrice * h.shares;
+  const pnlAbs    = mktValue - costBasis;
+  const pnlPct    = costBasis > 0 ? (pnlAbs / costBasis * 100) : 0;
+  const isUp = pnlAbs >= 0;
+  const targetPct = h.target_price ? ((h.target_price - h.buy_price) / h.buy_price * 100) : null;
+
+  const card = document.createElement('div');
+  card.className = 'holding-card';
+  card.innerHTML = `
+    <div class="holding-row">
+      <div>
+        <div class="holding-sym">${h.symbol}</div>
+        <div class="holding-name">${h.name || h.symbol}</div>
+      </div>
+      <div class="holding-pnl">
+        <div class="pnl-pct ${isUp ? 'up' : 'down'}">${isUp ? '+' : ''}${pnlPct.toFixed(2)}%</div>
+        <div class="pnl-abs">${isUp ? '+' : ''}₹${Math.abs(pnlAbs).toFixed(2)}</div>
+      </div>
+    </div>
+    <div class="holding-detail-row">
+      <div class="holding-detail">Shares <span>${h.shares}</span></div>
+      <div class="holding-detail">Buy <span>₹${Number(h.buy_price).toLocaleString('en-IN', {minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>
+      <div class="holding-detail">Now <span id="hp-${h.id}">₹${Number(currentPrice).toLocaleString('en-IN', {minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>
+      <div class="holding-detail">Value <span>₹${mktValue.toLocaleString('en-IN', {minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>
+      ${targetPct !== null ? `<div class="holding-detail">Target <span style="color:var(--green)">+${targetPct.toFixed(1)}%</span></div>` : ''}
+    </div>
+    <div class="holding-actions">
+      <span class="tag">${new Date(h.bought_at).toLocaleDateString()}</span>
+      <button class="btn btn-danger btn-sm" onclick="closePosition('${h.id}')">Close</button>
+    </div>
+  `;
+  return card;
+}
+
+function updateSummary() {
+  let totalCost = 0, totalValue = 0;
+  for (const h of holdings) {
+    const p = priceCache[h.symbol]?.price || h.buy_price;
+    totalCost  += h.buy_price * h.shares;
+    totalValue += p * h.shares;
+  }
+  const pnl = totalValue - totalCost;
+  const pnlPct = totalCost > 0 ? (pnl / totalCost * 100) : 0;
+  const isUp = pnl >= 0;
+
+  document.getElementById('sum-value').textContent   = '₹' + totalValue.toLocaleString('en-IN', {minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('sum-cost').textContent    = '₹' + totalCost.toLocaleString('en-IN', {minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('sum-positions').textContent = holdings.length;
+  const pnlEl = document.getElementById('sum-pnl');
+  pnlEl.textContent = `${isUp ? '+' : ''}₹${Math.abs(pnl).toLocaleString('en-IN', {minimumFractionDigits:2,maximumFractionDigits:2})} (${isUp ? '+' : ''}${pnlPct.toFixed(2)}%)`;
+  pnlEl.style.color = isUp ? 'var(--green)' : 'var(--red)';
+}
+
+// ── Close position ────────────────────────────────────────────────────────────
+async function closePosition(tradeId) {
+  if (!confirm('Remove this position?')) return;
+  // Always remove from localStorage
+  saveLocal(loadLocal().filter(t => t.id !== tradeId));
+  // Also try DB
+  try {
+    await fetch(`${API}/v1beta/portfolio/trade/${tradeId}?user_id=${encodeURIComponent(USER_ID)}`, {
+      method: 'DELETE',
+    });
+  } catch {}
+  toast('Position closed', 'success');
+  await loadPortfolio();
+}
+
+// ── Init ─────────────────────────────────────────────────────────────────────
+(async () => {
+  initUser();
+  await loadPortfolio();
+  startRefreshTimer();
+})();
+</script>
+</body>
+</html>
