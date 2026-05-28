@@ -2,8 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Agent API Playground</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Agent">
+  <link rel="apple-touch-icon" href="/icon.svg">
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
   <style>
@@ -430,14 +436,82 @@
       background: #1a1a1a;
       color: #fff;
     }
+
+    /* ── Hamburger & mobile drawer ── */
+    .hamburger {
+      display: none;
+      background: none;
+      border: none;
+      color: #ccc;
+      font-size: 22px;
+      cursor: pointer;
+      padding: 4px 6px;
+      line-height: 1;
+      border-radius: 6px;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+    .hamburger:hover { background: #1e1e1e; color: #fff; }
+
+    .backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 150;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .backdrop.show { display: block; }
+
+    @media (max-width: 680px) {
+      .hamburger { display: flex; align-items: center; }
+
+      header { padding: 10px 14px; }
+      header h1 { font-size: 15px; }
+
+      .sidebar {
+        position: fixed;
+        left: 0; top: 0; bottom: 0;
+        z-index: 200;
+        transform: translateX(-100%);
+        transition: transform 0.25s ease;
+        width: 280px !important;
+        min-width: unset;
+        max-width: 85vw;
+        border-right: none;
+        box-shadow: none;
+      }
+      .sidebar.mobile-open {
+        transform: translateX(0);
+        box-shadow: 6px 0 28px rgba(0,0,0,0.6);
+      }
+      .resize-handle { display: none; }
+
+      .messages { padding: 14px 12px; gap: 14px; }
+      .message { max-width: 92%; }
+      .bubble { font-size: 13.5px; padding: 10px 13px; }
+
+      .input-area { padding: 10px 12px; gap: 8px; }
+      textarea { font-size: 15px; /* prevent iOS zoom */ }
+      .send-btn { width: 40px; height: 40px; font-size: 15px; }
+
+      .kbd { display: none; }
+
+      .log-row { font-size: 11px; }
+    }
   </style>
 </head>
 <body>
 
 <header>
-  <h1>Agent <span>API</span> Playground</h1>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <button class="hamburger" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Open menu">&#9776;</button>
+    <h1>Agent <span>API</span> Playground</h1>
+  </div>
   <span class="env-badge" id="envBadge" title="Active sandbox environment"></span>
 </header>
+
+<div class="backdrop" id="backdrop" onclick="toggleSidebar()"></div>
 
 <div class="container">
   <aside class="sidebar" id="sidebar">
@@ -876,6 +950,17 @@
       closeCopyMenu();
     }
   });
+
+  // Mobile sidebar toggle
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('mobile-open');
+    document.getElementById('backdrop').classList.toggle('show');
+  }
+
+  // Register service worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
 </script>
 </body>
 </html>

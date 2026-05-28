@@ -1,0 +1,26 @@
+{
+  "name": "Agent API Playground",
+  "short_name": "Agent",
+  "description": "AI Agent with NSE Portfolio Tracker",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f0f0f",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Portfolio",
+      "url": "/portfolio",
+      "description": "AI NSE Portfolio"
+    }
+  ]
+}

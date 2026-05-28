@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -35,6 +35,25 @@ async def startup():
 @app.get("/health")
 async def health():
     return {"status": "ok", "version": "1.0.0"}
+
+
+@app.get("/sw.js")
+async def service_worker():
+    content = (Path(__file__).parent / "static" / "sw.js").read_text()
+    return Response(content=content, media_type="application/javascript",
+                    headers={"Service-Worker-Allowed": "/"})
+
+
+@app.get("/manifest.json")
+async def manifest():
+    content = (Path(__file__).parent / "static" / "manifest.json").read_text()
+    return Response(content=content, media_type="application/manifest+json")
+
+
+@app.get("/icon.svg")
+async def icon_svg():
+    content = (Path(__file__).parent / "static" / "icon.svg").read_text()
+    return Response(content=content, media_type="image/svg+xml")
 
 
 @app.get("/", response_class=HTMLResponse)
