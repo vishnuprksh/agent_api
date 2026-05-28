@@ -67,13 +67,40 @@ _BASE_TOOLS = {
         "type": "function",
         "function": {
             "name": "fetch_url",
-            "description": "Fetch and read the content of a web page.",
+            "description": "Fetch and read the content of a web page. Returns title, date, and content for source reliability assessment.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "url": {"type": "string"},
                 },
                 "required": ["url"],
+            },
+        },
+    },
+    "multi_search": {
+        "type": "function",
+        "function": {
+            "name": "multi_search",
+            "description": (
+                "Run multiple web search queries in parallel to triangulate a topic from different angles. "
+                "Use this to gather cross-source evidence, find contradictions, and avoid single-source bias. "
+                "Returns results grouped by query."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "queries": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "List of search queries (max 6). Each should target a different angle, source type, or sub-question.",
+                    },
+                    "max_results_per_query": {
+                        "type": "integer",
+                        "default": 4,
+                        "description": "Results per query (1-8).",
+                    },
+                },
+                "required": ["queries"],
             },
         },
     },
@@ -224,21 +251,62 @@ async def _fetch_url(url: str) -> Dict:
         async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as client:
             resp = await client.get(url, headers={"User-Agent": "Mozilla/5.0 AgentAPI/1.0"})
 
+        raw_html = resp.text
+        title = ""
+        date_hint = ""
+
+        # Extract title
+        import re as _re
+        title_match = _re.search(r"<title[^>]*>([^<]+)</title>", raw_html, _re.IGNORECASE)
+        if title_match:
+            title = title_match.group(1).strip()
+
+        # Extract date hints from meta tags
+        for pattern in [
+            r'<meta[^>]+(?:published_time|article:published|datePublished)[^>]+content="([^"]+)"',
+            r'<meta[^>]+content="([^"]+)"[^>]+(?:published_time|article:published|datePublished)',
+            r'"datePublished"\s*:\s*"([^"]+)"',
+        ]:
+            m = _re.search(pattern, raw_html, _re.IGNORECASE)
+            if m:
+                date_hint = m.group(1)[:20]
+                break
+
         if HAS_HTML2TEXT:
             h = _html2text.HTML2Text()
             h.ignore_links = False
             h.body_width = 0
-            content = h.handle(resp.text)
+            content = h.handle(raw_html)
         else:
-            content = resp.text
+            content = raw_html
 
-        return {
+        result: Dict = {
             "url": str(resp.url),
             "status_code": resp.status_code,
             "content": content[:15000],
         }
+        if title:
+            result["title"] = title
+        if date_hint:
+            result["date"] = date_hint
+        return result
     except Exception as e:
         return {"error": str(e)}
+
+
+async def _multi_search(queries: List[str], max_results_per_query: int = 4) -> Dict:
+    if not HAS_DDG:
+        return {"error": "duckduckgo-search not installed."}
+    queries = queries[:6]
+    max_results_per_query = max(1, min(8, max_results_per_query))
+    results_by_query: Dict[str, Any] = {}
+    for query in queries:
+        try:
+            hits = list(DDGS().text(query, max_results=max_results_per_query))
+            results_by_query[query] = hits
+        except Exception as e:
+            results_by_query[query] = {"error": str(e)}
+    return {"results_by_query": results_by_query}
 
 
 def _read_file(path: str, sandbox: Sandbox) -> Dict:
@@ -330,6 +398,8 @@ async def execute_tool_call(tool_call: Dict, sandbox: Sandbox) -> Any:
         return _web_search(args["query"], args.get("max_results", 5))
     elif name == "fetch_url":
         return await _fetch_url(args["url"])
+    elif name == "multi_search":
+        return await _multi_search(args["queries"], args.get("max_results_per_query", 4))
     elif name == "read_file":
         return _read_file(args["path"], sandbox)
     elif name == "write_file":
