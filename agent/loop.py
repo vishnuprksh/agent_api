@@ -67,6 +67,7 @@ DO:
 - Quantify claims: "~40% margin" not "significant margin"
 - State confidence: "high confidence", "speculative", "unknown"
 - Produce compressed reasoning with high information density
+- Deliver only final synthesized intelligence; omit all internal process details
 
 DO NOT:
 - Echo or paraphrase sources without synthesis
@@ -74,6 +75,8 @@ DO NOT:
 - Overstate certainty
 - Pad with low-value prose
 - Present only one viewpoint without counterarguments
+- Reveal internal workflow passes (PASS 1-9), tool names, or reasoning steps
+- Disclose process metadata, execution details, or intermediate thinking in final outputs
 
 ## Decision Utility Layer
 
